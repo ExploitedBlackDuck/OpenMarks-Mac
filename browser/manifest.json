@@ -1,0 +1,14 @@
+{
+  "manifest_version": 3,
+  "name": "Save to OpenMarks",
+  "version": "0.5.6",
+  "description": "Review pages and research sessions before sending them to OpenMarks on this Mac.",
+  "permissions": ["activeTab", "nativeMessaging", "storage"],
+  "optional_permissions": ["tabs", "bookmarks"],
+  "action": {"default_popup": "popup.html", "default_title": "Save to OpenMarks"},
+  "icons": {"128": "icon.png"},
+  "browser_specific_settings": {"gecko": {
+    "id": "openmarks@offbydefault.local",
+    "data_collection_permissions": {"required": ["none"]}
+  }}
+}

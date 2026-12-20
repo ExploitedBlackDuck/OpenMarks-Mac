@@ -1,0 +1,12 @@
+[package]
+name = "openmarks"
+version = "0.5.24-dev"
+edition = "2024"
+publish = false
+
+[features]
+# Exercise the Linux digest implementation against Homebrew OpenSSL in Mac tests.
+libcrypto = []
+
+[profile.release]
+strip = true

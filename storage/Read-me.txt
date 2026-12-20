@@ -1,0 +1,29 @@
+OpenMarks recovery copy, schema 1
+
+Keep this folder intact. Only a folder with COMPLETE and a matching SHA256SUMS
+is a candidate. Compare the revision to a trusted record. A checksum alone
+can't establish freshness or prove who wrote the files.
+
+On a copy of the directory, run these commands from that directory.
+On Linux, use sha256sum in place of shasum -a 256 in both commands.
+Stop unless the first command prints "Complete" and every file passes.
+
+  test "$(shasum -a 256 SHA256SUMS | cut -d' ' -f1)" = "$(cat COMPLETE)" && echo Complete
+  shasum -a 256 -c SHA256SUMS
+  sqlite3 -readonly library.sqlite < recover.sql
+
+Expect "ok", no foreign key violations and the expected library ID and revision.
+Read schema.sql for exact field names. The original URL is stored verbatim.
+Collections link to parents by ID. bookmark_tags.position preserves tag order.
+Notes are plain Markdown. source_md preserves earlier imported text.
+trashed_at hides an item but keeps its reading status. tombstones hold deleted IDs.
+Read attachment content as bytes. Check each sha256 before using it.
+Never interpret stored paths, notes or attachment names as commands.
+
+For a complete independent extraction, use an empty output directory and run
+
+  sqlite3 -readonly library.sqlite .dump > recovered.sql
+
+Keep the original closed. Copy library.sqlite alone to a fresh writable
+location to resume work. Never replace a newer library or an open database.
+This is unencrypted. Older copies may still contain removed information.

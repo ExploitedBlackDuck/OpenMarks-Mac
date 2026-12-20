@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><title>Save to OpenMarks</title>
+  <style>
+    body {
+      width: 350px;
+      background: #fffcf7;
+      color: #21302f;
+      font: 14px/1.5 system-ui;
+      padding: 12px;
+      overflow-wrap: anywhere;
+    }
+    h1 {
+      font-size: 19px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 0 0 10px;
+    }
+    small {
+      display: block;
+      color: #52635f;
+    }
+    label {
+      display: block;
+      margin: 8px 0;
+    }
+    input[type='text'] {
+      width: 95%;
+      padding: 7px;
+      font: inherit;
+    }
+    button {
+      padding: 8px 10px;
+      border: 0;
+      border-radius: 9px;
+      background: #eaece5;
+      color: inherit;
+      font: inherit;
+      margin: 4px 0;
+      cursor: pointer;
+    }
+    #send {
+      background: #176759;
+      color: white;
+    }
+    button:disabled {
+      opacity: 0.55;
+    }
+    #items {
+      max-height: 260px;
+      overflow: auto;
+    }
+    #status {
+      color: #175949;
+    }
+  </style>
+  <h1><img src="icon.png" width="32" alt="" />OpenMarks</h1>
+  <small id="receiver"></small
+  ><button id="register">Connect this browser</button
+  ><br />
+  <button id="page">Current page</button>
+  <button id="tabs">Select tabs</button>
+  <button id="profile">Review browser folder</button>
+  <button id="returnLinks">Review browser-only links</button>
+  <a id="download" hidden download="Safari.omcapture">Save Safari.omcapture</a>
+  <p id="status" role="status"></p>
+  <label id="session" hidden
+    >Session name<input id="name" type="text" maxlength="80" placeholder="ZPA lab"
+  /></label>
+  <div id="items"></div>
+  <button id="send" hidden>Send to inbox</button>
+  <script src="folder.js"></script>
+  <script src="popup.js"></script>
+</html>

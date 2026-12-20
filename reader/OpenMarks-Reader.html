@@ -1,0 +1,367 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-sAm7yztS/CPBf3s2GKJq05uM40+vDZgYtP7e+rCEeVg='; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<title>OpenMarks Reader</title>
+<style>
+:root{color-scheme:light dark;--paper:#fffcf7;--surface:#fffefa;--ink:#202f2e;--muted:#586561;--border:#dedfd7;--soft:#edeee7;--accent:#006c67;--tint:#d9ede7;--error:#a52c21}
+@media(prefers-color-scheme:dark){:root{--paper:#14201f;--surface:#1d2b2a;--ink:#f1f5ed;--muted:#b5c4c0;--border:#3a4b47;--soft:#2a3a38;--accent:#87ded0;--tint:#263f3b;--error:#ffb1a7}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;overflow-wrap:anywhere}
+header,main{max-width:980px;margin:auto;padding:20px clamp(16px,4vw,40px)}
+header,.line,.mark,.actions{display:flex;align-items:center;gap:12px}
+header{border-bottom:1px solid var(--border);flex-wrap:wrap}
+header b{letter-spacing:-.05em;font-size:1.4rem}
+header span,small,p{color:var(--muted)} header span{font-size:.93rem}
+.mark{background:linear-gradient(150deg,#24938a,#004d5b);display:grid;place-items:center;width:38px;height:38px;border-radius:11px}
+.mark:after{content:"";width:15px;height:22px;background:#fcf5de;clip-path:polygon(0 0,100% 0,100% 100%,50% 73%,0 100%)}
+button,input,select,.btn{font:inherit;min-width:0;min-height:44px;border-radius:12px;border:1px solid transparent;padding:10px 14px}
+input,select{color:var(--ink);background:var(--surface);border-color:var(--border);width:100%}
+button,.btn{background:var(--soft);color:var(--ink);text-decoration:none;cursor:pointer;font-weight:550;text-align:center;display:inline-block}
+:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+button:disabled{opacity:.6;cursor:default}
+.primary{background:#006c67;color:white}.primary:hover{background:#005753}
+button:hover,summary:hover{background:var(--tint)}
+#close{margin-left:auto}
+h1{font-size:clamp(1.7rem,4vw,2.45rem);letter-spacing:-.045em;line-height:1.12;margin:12px 0}
+#gate{max-width:520px;margin:clamp(16px,8vh,106px) auto 0}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:clamp(18px,4vw,30px)}
+#gate label,#gate button{display:block;margin:12px 0 0}#gate button{width:100%}
+#gate input{margin-top:6px}
+#gate label{font-weight:550}#file{padding:10px;background:var(--soft)}
+#file::file-selector-button{font:inherit;color:var(--accent);background:none;border:0;margin-right:8px;font-weight:600;cursor:pointer}
+#notice{color:var(--error);margin-top:10px}
+#notice:empty{display:none}#gate small{display:block;margin-top:18px}
+.eyebrow{font-size:.78rem;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--accent)}
+.actions,.line{flex-wrap:wrap;margin:16px 0}
+#search{flex:2 1 260px}#folder{flex:1 1 170px;appearance:none;padding-right:36px;background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);background-position:calc(100% - 19px) 51%,calc(100% - 13px) 51%;background-size:6px 6px;background-repeat:no-repeat;text-overflow:ellipsis}
+#pages{width:18px;height:18px;min-height:0;accent-color:var(--accent);vertical-align:middle}
+#count{margin-left:auto}
+details{border:1px solid var(--border);background:var(--surface);border-radius:14px;margin:10px 0;overflow:hidden}
+summary{display:flex;align-items:center;cursor:pointer;gap:13px;padding:16px}
+summary::-webkit-details-marker{display:none}
+summary:after{content:"›";font-size:1.5rem;color:var(--muted);margin-left:auto}
+details[open] summary:after{transform:rotate(90deg)}
+summary strong,summary small{display:block}
+.monogram{flex:none;display:grid;place-items:center;border-radius:12px;width:42px;height:42px;font-weight:650;background:var(--tint);color:var(--accent)}
+.pad{padding:0 18px 18px}.note{white-space:pre-wrap;max-height:45vh;overflow:auto;padding:16px;border-radius:10px;background:var(--soft)}.tag{font-size:.87rem;color:var(--accent);font-weight:600}
+h2{font-size:1rem;margin:20px 0 6px}
+footer{display:flex;justify-content:space-between;align-items:center;gap:6px;margin:20px 0;font-size:.93rem}
+@media(max-width:520px){header{gap:7px}header b{font-size:1.18rem}#close{font-size:.9rem}#count{margin-left:0}summary{padding:12px}.line{gap:8px}footer button{padding-inline:9px}}
+</style>
+</head>
+<body>
+<header><div class="mark" aria-hidden="true"></div><b>OpenMarks</b><span>Reader</span><button id="close" hidden>Lock</button></header>
+<main>
+<section id="gate">
+  <div class="card">
+    <div class="eyebrow">Offline reader</div>
+    <h1>Open a reading copy</h1>
+    <p>Search bookmarks and read saved page text on this device. The original library stays on your Mac.</p>
+    <form id="unlock">
+      <label>Encrypted file<input id="file" type="file" required></label>
+      <label>Reader passphrase<input id="password" type="password" placeholder="Enter the passphrase for this copy" autocomplete="off" required></label>
+      <button class="primary" id="submit" type="submit">Unlock copy</button>
+    </form>
+    <div role="alert" id="notice"></div>
+    <small>Choose a .omread file from Profiles &amp; sync in OpenMarks. Only enter your reader passphrase in a trusted copy of this page.</small>
+  </div>
+  <p>Files stay local. This reader locks when you hide the tab. Opening a website uses your browser’s network connection.</p>
+</section>
+<section id="library" hidden>
+  <div class="eyebrow">Read-only copy</div>
+  <h1 id="name"></h1>
+  <small id="stamp"></small>
+  <div class="actions">
+    <input id="search" type="search" autocomplete="off" placeholder="Search bookmarks, tags and text" aria-label="Search bookmarks">
+    <select id="folder" aria-label="Collection"></select>
+  </div>
+  <div class="line"><label><input id="pages" type="checkbox"> Saved page text only</label><button type="button" id="clear">Clear filters</button><small id="count" role="status"></small></div>
+  <div id="rows"></div>
+  <footer id="pager" hidden><button id="prev">Previous</button><span id="range"></span><button id="next">Next</button></footer>
+</section>
+<noscript>Open this file in a browser with JavaScript and Web Crypto enabled.</noscript>
+</main>
+<script>
+'use strict';
+const $ = (id) => document.getElementById(id);
+const decoder = new TextDecoder('utf-8', { fatal: true });
+const encode = (s) => new TextEncoder().encode(s);
+const MAX = 12 * 1024 * 1024;
+function validate(condition) {
+  if (!condition) throw Error('Invalid reader file');
+}
+function bytes(v, n) {
+  validate(typeof v === 'string' && /^[A-Za-z0-9_-]+$/.test(v) && v.length % 4 !== 1);
+  const raw = atob(v.replaceAll('-', '+').replaceAll('_', '/'));
+  validate(n === undefined || raw.length === n);
+  validate(btoa(raw).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '') === v);
+  const data = new Uint8Array(raw.length);
+  for (let i = 0; i < raw.length; i++) data[i] = raw.charCodeAt(i);
+  return data;
+}
+function valid(entry) {
+  if (
+    !entry ||
+    typeof entry.title !== 'string' ||
+    !entry.title ||
+    typeof entry.url !== 'string' ||
+    typeof entry.collection !== 'string' ||
+    !entry.collection
+  )
+    return false;
+  if (
+    entry.tags != null &&
+    (!Array.isArray(entry.tags) || entry.tags.some((t) => typeof t !== 'string'))
+  )
+    return false;
+  if ([entry.notes, entry.page].some((t) => t != null && typeof t !== 'string')) return false;
+  if (!/^https?:\/\//i.test(entry.url) || /[\s\\\u0000-\u001f\u007f]/u.test(entry.url))
+    return false;
+  const link = new URL(entry.url);
+  return !!link.hostname && !link.username && !link.password;
+}
+async function decodeCopy(token, phrase) {
+  validate(token.length <= MAX && phrase && encode(phrase).length <= 4096);
+  const pieces = token.split('.', 6);
+  validate(pieces.length === 5 && pieces[0].length <= 512);
+  const [a, b, c, d, e] = pieces;
+  const h = JSON.parse(decoder.decode(bytes(a)));
+  validate(
+    Object.keys(h).length === 5 &&
+      h.typ === 'application/vnd.openmarks.reader+json' &&
+      h.alg === 'PBES2-HS512+A256KW' &&
+      h.enc === 'A256GCM' &&
+      h.p2c === 600000,
+  );
+  const salt = new Uint8Array([...encode(h.alg), 0, ...bytes(h.p2s, 16)]);
+  const wrapped = bytes(b, 40),
+    iv = bytes(c, 12),
+    cipher = bytes(d),
+    tag = bytes(e, 16);
+  validate(cipher.length <= 8 * 1024 * 1024);
+  const payload = new Uint8Array(cipher.length + tag.length);
+  payload.set(cipher);
+  payload.set(tag, cipher.length);
+  const cryptoAPI = globalThis.crypto.subtle;
+  const kdf = await cryptoAPI.importKey('raw', encode(phrase), 'PBKDF2', false, ['deriveKey']);
+  const wrapping = await cryptoAPI.deriveKey(
+    { name: 'PBKDF2', salt, iterations: h.p2c, hash: 'SHA-512' },
+    kdf,
+    { name: 'AES-KW', length: 256 },
+    false,
+    ['unwrapKey'],
+  );
+  const key = await cryptoAPI.unwrapKey(
+    'raw',
+    wrapped,
+    wrapping,
+    'AES-KW',
+    { name: 'AES-GCM', length: 256 },
+    false,
+    ['decrypt'],
+  );
+  const raw = await cryptoAPI.decrypt(
+    { name: 'AES-GCM', iv, additionalData: encode(a), tagLength: 128 },
+    key,
+    payload,
+  );
+  const copy = JSON.parse(decoder.decode(raw));
+  validate(
+    copy?.format === 'openmarks-reader-1' &&
+      typeof copy.name === 'string' &&
+      copy.name &&
+      typeof copy.created === 'string' &&
+      Number.isFinite(Date.parse(copy.created)) &&
+      Array.isArray(copy.entries) &&
+      copy.entries.length &&
+      copy.entries.length <= 5000 &&
+      copy.entries.every(valid),
+  );
+  return copy;
+}
+function element(type, text, cls) {
+  const node = document.createElement(type);
+  if (cls) node.className = cls;
+  if (text != null) node.textContent = text;
+  return node;
+}
+let rows = [],
+  page = 0,
+  epoch = 0;
+const size = 50;
+function render() {
+  const terms = $('search')
+    .value.trim()
+    .normalize('NFC')
+    .toLowerCase()
+    .split(/\s+/)
+    .filter(Boolean);
+  const collection = $('folder').value;
+  const matches = rows.filter(
+    (r) =>
+      (!collection || r.item.collection === collection) &&
+      (!$('pages').checked || r.item.page) &&
+      terms.every((t) => r.text.includes(t)),
+  );
+  $('count').textContent = matches.length + ' of ' + rows.length + ' bookmarks';
+  $('rows').replaceChildren();
+  if (!matches.length)
+    $('rows').append(element('p', 'No matches. Try a shorter search or clear filters.'));
+  $('pager').hidden = matches.length <= size;
+  page = Math.max(0, Math.min(page, Math.ceil(matches.length / size) - 1));
+  const start = page * size;
+  $('prev').disabled = page === 0;
+  $('next').disabled = start + size >= matches.length;
+  $('range').textContent =
+    start + 1 + '–' + Math.min(start + size, matches.length) + ' of ' + matches.length;
+  for (const { item } of matches.slice(start, start + size)) {
+    const card = element('details'),
+      heading = element('summary'),
+      name = element('span');
+    const host = new URL(item.url).hostname;
+    heading.append(
+      element(
+        'span',
+        [...host.replace(/^www\./, '')].slice(0, 2).join('').toUpperCase(),
+        'monogram',
+      ),
+    );
+    name.append(
+      element('strong', item.title),
+      element('small', host + ' · ' + item.collection + (item.page ? ' · Saved text' : '')),
+    );
+    heading.append(name);
+    card.append(heading);
+    const body = element('div', null, 'pad');
+    body.append(element('p', item.url));
+    if (item.tags?.length) body.append(element('p', item.tags.join('  ·  '), 'tag'));
+    const visit = element('a', 'Open website ↗', 'btn primary');
+    visit.href = item.url;
+    visit.target = '_blank';
+    visit.rel = 'noopener noreferrer';
+    body.append(visit);
+    if (item.notes) body.append(element('h2', 'Notes'), element('div', item.notes, 'note'));
+    if (item.page) body.append(element('h2', 'Saved page text'), element('div', item.page, 'note'));
+    card.append(body);
+    $('rows').append(card);
+  }
+}
+function lock() {
+  ++epoch;
+  rows = [];
+  page = 0;
+  $('library').hidden = $('close').hidden = true;
+  $('gate').hidden = false;
+  $('password').value = '';
+  $('search').value = '';
+  $('pages').checked = false;
+  for (const id of ['name', 'stamp', 'rows', 'folder', 'range', 'count', 'notice'])
+    $(id).replaceChildren();
+  $('submit').disabled = false;
+  $('submit').textContent = 'Unlock copy';
+}
+function show(copy) {
+  rows = copy.entries.map((item) => ({
+    item,
+    text: [
+      item.title,
+      item.url,
+      item.collection,
+      ...(item.tags || []),
+      item.notes || '',
+      item.page || '',
+    ]
+      .join('\n')
+      .normalize('NFC')
+      .toLowerCase(),
+  }));
+  $('name').textContent = copy.name;
+  $('stamp').textContent = 'Saved ' + new Date(copy.created).toLocaleString();
+  $('folder').replaceChildren();
+  for (const value of ['', ...new Set(rows.map((r) => r.item.collection).sort())]) {
+    const option = element('option', value || 'All collections');
+    option.value = value;
+    $('folder').append(option);
+  }
+  $('gate').hidden = true;
+  $('library').hidden = $('close').hidden = false;
+  page = 0;
+  render();
+  $('search').focus();
+}
+async function openFile(file, pass) {
+  lock();
+  const current = epoch;
+  if (!globalThis.crypto?.subtle) {
+    $('notice').textContent =
+      'This browser can’t unlock local files. Open the reader in another browser with Web Crypto.';
+    return;
+  }
+  if (!file || !file.size || file.size > MAX || !file.name.toLowerCase().endsWith('.omread')) {
+    $('notice').textContent = 'Choose a .omread file up to 12 MiB.';
+    return;
+  }
+  $('submit').disabled = true;
+  $('submit').textContent = 'Unlocking…';
+  try {
+    const token = await file.text();
+    const copy = await decodeCopy(token, pass);
+    if (current === epoch) show(copy);
+  } catch {
+    if (current === epoch) {
+      lock();
+      $('notice').textContent =
+        'Check your reader passphrase and file. Only .omread copies can be opened here.';
+      $('password').focus();
+    }
+  } finally {
+    if (current === epoch) {
+      $('submit').disabled = false;
+      $('submit').textContent = 'Unlock copy';
+    }
+  }
+}
+$('unlock').onsubmit = (e) => {
+  e.preventDefault();
+  return openFile($('file').files[0], $('password').value);
+};
+$('close').onclick = () => {
+  lock();
+  $('password').focus();
+};
+$('search').oninput =
+  $('folder').onchange =
+  $('pages').onchange =
+    () => {
+      page = 0;
+      render();
+    };
+$('clear').onclick = () => {
+  $('search').value = '';
+  $('pages').checked = false;
+  $('folder').selectedIndex = 0;
+  page = 0;
+  render();
+};
+$('prev').onclick = () => {
+  page--;
+  render();
+  $('search').scrollIntoView();
+};
+$('next').onclick = () => {
+  page++;
+  render();
+  $('search').scrollIntoView();
+};
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) lock();
+});
+window.addEventListener('pagehide', lock);
+</script>
+</body>
+</html>

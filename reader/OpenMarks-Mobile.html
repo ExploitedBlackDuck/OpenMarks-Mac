@@ -1,0 +1,558 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-gHZuQEGDYI4Q9qR1gKeT76J5AiRT6V6EXCVzTjXSJss='; style-src 'unsafe-inline'; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'; frame-src 'none'">
+<title>OpenMarks Mobile</title>
+<style>
+:root{color-scheme:light dark;--paper:#f6f7f4;--surface:#fff;--ink:#192d2b;--fade:#50645e;--border:#d6dfd9;--accent:#00685e;--wash:#e0f3ed;--on:#fff}
+@media(prefers-color-scheme:dark){:root{--paper:#101916;--surface:#1c2926;--ink:#eff9f4;--fade:#b0c9bf;--border:#384e46;--accent:#77ded0;--wash:#1e3e37;--on:#11271e}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--paper);color:var(--ink);font:16px/1.42 system-ui,sans-serif;margin:0 auto;padding:14px;max-width:850px;overflow-wrap:anywhere}
+header,.bar,.actions{display:flex;gap:9px;align-items:center;flex-wrap:wrap}
+header,.bar{justify-content:space-between}
+header{padding:6px 0 15px;font-weight:740;letter-spacing:-.04em;font-size:21px}
+.brand{display:inline-flex;gap:9px;align-items:center}
+.mark{display:inline-block;width:18px;height:24px;background:var(--accent);clip-path:polygon(0 0,100% 0,100% 100%,50% 72%,0 100%)}
+h1,h2,p{margin:0 0 10px}
+h1{font-size:1.56rem;line-height:1.2;letter-spacing:-.035em}
+h2{font-size:1.12rem}
+small,p,summary,#count{font-size:.9rem;color:var(--fade)}
+button,input,select,textarea{font:inherit;max-width:100%;min-width:0;min-height:45px;border-radius:11px;padding:10px 12px;border:1px solid var(--border);color:var(--ink);background:var(--surface)}
+button,summary{cursor:pointer;font-weight:620}
+button{font-size:.94rem}
+button:disabled{opacity:.55}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.primary{background:var(--accent);color:var(--on);border-color:transparent}
+input:not([type=checkbox]),textarea,select{width:100%;display:block;margin-top:5px}
+input[type=checkbox]{min-height:0;width:20px;height:20px;vertical-align:middle;accent-color:var(--accent)}
+label{display:block;margin:12px 0;font-size:.94rem;font-weight:570}
+label input,label textarea,label select{font-size:1rem;font-weight:400}
+fieldset{border:0;padding:0;margin:0;min-width:0}
+section,#inbox{padding:18px 16px;border-radius:19px;background:var(--surface);border:1px solid var(--border);margin:0 auto 13px}
+#gate,#editor{max-width:560px}
+#notice:not(:empty){border-radius:12px;background:var(--wash);padding:12px;margin-bottom:12px}
+#filters{display:grid;gap:8px;grid-template-columns:1fr 1fr;margin:4px 0 12px}
+#cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:11px;margin:10px 0}
+.card{text-align:start;display:flex;flex-direction:column;align-items:flex-start;gap:6px;font-weight:400;border-radius:16px;padding:16px;overflow-wrap:anywhere}
+.card b{font-size:1.05rem;letter-spacing:-.02em}
+.card span,.card b,.card small{max-width:100%;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.card span{color:var(--accent);font-size:.87rem;font-weight:600}
+.card:hover{border-color:var(--accent)}
+#count{margin:8px 2px}
+#gate .actions>*{flex:auto}
+summary{padding:12px 0}
+#inbox p{white-space:pre-wrap}
+</style>
+</head>
+<body>
+<header><span class="brand"><span class="mark"></span>OpenMarks</span><button id="lock" hidden>Lock</button></header>
+<div id="notice" role="status" aria-live="polite"></div>
+<fieldset id="work" autocomplete="off">
+<section id="gate">
+<h1>Mobile bookmarks</h1>
+<p id="shareHint" hidden>Unlock or start a collection to review shared links.</p>
+<p>Open an editable copy from Profiles on your Mac, or start a new collection here.</p>
+<div id="resumeBox" hidden><button id="resume">Use last encrypted copy</button> <button id="forget">Forget</button></div>
+<label id="fileLabel">Choose a .omedit file<input id="file" type="file" accept=".omedit,application/octet-stream"></label>
+<button id="pick" hidden>Choose a .omedit file</button>
+<p id="selected"></p>
+<label>Mobile passphrase<input id="password" type="password" autocomplete="off" autocapitalize="off"></label>
+<div id="createFields" hidden>
+<label>Repeat passphrase<input id="repeat" type="password" autocomplete="off"></label>
+<p>Use at least 12 characters. Keep this passphrase separate from your Mac library passphrase.</p>
+</div>
+<div class="actions"><button class="primary" id="open">Unlock</button><button id="create">Start new</button></div>
+<details><summary>How do my edits get back to my Mac?</summary><p>Save a copy and transfer the encrypted file. In OpenMarks on your Mac, choose Inbox and then Review mobile edits. Export a fresh copy after applying changes.</p>
+<p>Read-only .omread files still open in OpenMarks Reader. This editor keeps one encrypted working copy when local storage is available. It locks when hidden and discards unfinished forms.</p></details>
+</section>
+<div id="shelf" hidden>
+<section>
+<div class="bar"><h1 id="name"></h1><button id="add" class="primary">+ Add link</button></div>
+<input type="search" id="search" aria-label="Search bookmarks" placeholder="Search titles, links, tags or notes">
+<div id="filters"><select id="filter" aria-label="Show bookmarks"><option value="active">Active</option><option value="favorite">Favorites</option><option value="unread">Unread</option><option value="archived">Archived</option><option value="trashed">Trash</option></select>
+<select id="folder" aria-label="Collection"></select></div>
+<div class="bar"><button id="export">Save a copy</button><small id="storage"></small></div>
+</section>
+<div id="inbox" hidden><h2>Shared links</h2><div id="shares"></div></div>
+<div id="count" role="status"></div><div id="cards"></div>
+<div class="bar" id="pager"><button id="prev">Previous</button><small id="page"></small><button id="next">Next</button></div>
+</div>
+<section id="editor" hidden>
+<h1 id="heading">Add bookmark</h1>
+<p id="duplicate"></p>
+<label>Address<input type="url" id="url" autocapitalize="off" spellcheck="false" placeholder="https://"></label>
+<button id="visit">Open saved website</button>
+<label>Title<input id="title"></label>
+<label>Collection<input id="collection" placeholder="Reading/Books"></label>
+<label>Tags, one per line<textarea rows="2" id="tags"></textarea></label>
+<label>Description<textarea rows="2" id="description"></textarea></label>
+<label>Notes<textarea rows="4" id="notes"></textarea></label>
+<label>Reading status<select id="status"><option value="unread">Unread</option><option value="read">Read</option><option value="archived">Archived</option></select></label>
+<label><input type="checkbox" id="favorite"> Favorite</label>
+<div class="actions"><button class="primary" id="save">Save bookmark</button><button id="cancel">Cancel</button><button id="trash">Move to Trash</button></div>
+<small>Save before leaving this screen. A lock clears unfinished edits.</small>
+</section>
+</fieldset>
+<noscript>Use a browser with JavaScript and Web Crypto enabled.</noscript>
+<script>
+'use strict';
+const $ = (id) => document.getElementById(id);
+const decoder = new TextDecoder('utf-8', { fatal: true });
+const encode = (s) => new TextEncoder().encode(s);
+const MAX = 12 * 1024 * 1024;
+function validate(condition) {
+  if (!condition) throw Error('Invalid mobile file');
+}
+function bytes(v, n) {
+  validate(typeof v === 'string' && /^[A-Za-z0-9_-]+$/.test(v) && v.length % 4 !== 1);
+  const raw = atob(v.replaceAll('-', '+').replaceAll('_', '/'));
+  validate(n === undefined || raw.length === n);
+  validate(btoa(raw).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '') === v);
+  const data = new Uint8Array(raw.length);
+  for (let i = 0; i < raw.length; i++) data[i] = raw.charCodeAt(i);
+  return data;
+}
+async function decodeCopy(token, phrase) {
+  validate(token.length <= MAX && phrase && encode(phrase).length <= 4096);
+  const pieces = token.split('.', 6);
+  validate(pieces.length === 5 && pieces[0].length <= 512);
+  const [a, b, c, d, e] = pieces;
+  const h = JSON.parse(decoder.decode(bytes(a)));
+  validate(
+    Object.keys(h).length === 5 &&
+      h.typ === 'application/vnd.openmarks.mobile+json' &&
+      h.alg === 'PBES2-HS512+A256KW' &&
+      h.enc === 'A256GCM' &&
+      h.p2c === 600000,
+  );
+  const salt = new Uint8Array([...encode(h.alg), 0, ...bytes(h.p2s, 16)]);
+  const wrapped = bytes(b, 40),
+    iv = bytes(c, 12),
+    cipher = bytes(d),
+    tag = bytes(e, 16);
+  validate(cipher.length <= 8 * 1024 * 1024);
+  const payload = new Uint8Array(cipher.length + tag.length);
+  payload.set(cipher);
+  payload.set(tag, cipher.length);
+  const cryptoAPI = globalThis.crypto.subtle;
+  const kdf = await cryptoAPI.importKey('raw', encode(phrase), 'PBKDF2', false, ['deriveKey']);
+  const wrapping = await cryptoAPI.deriveKey(
+    { name: 'PBKDF2', salt, iterations: h.p2c, hash: 'SHA-512' },
+    kdf,
+    { name: 'AES-KW', length: 256 },
+    false,
+    ['unwrapKey'],
+  );
+  const key = await cryptoAPI.unwrapKey(
+    'raw',
+    wrapped,
+    wrapping,
+    'AES-KW',
+    { name: 'AES-GCM', length: 256 },
+    false,
+    ['decrypt'],
+  );
+  const raw = await cryptoAPI.decrypt(
+    { name: 'AES-GCM', iv, additionalData: encode(a), tagLength: 128 },
+    key,
+    payload,
+  );
+  const copy = JSON.parse(decoder.decode(raw));
+  checkBook(copy);
+  return copy;
+}
+
+function checkBook(book) {
+  validate(book?.format === 'openmarks-mobile-1' && typeof book.library === 'string' &&
+    typeof book.name === 'string' && book.name.trim() && Array.from(book.name).length <= 80 &&
+    Array.isArray(book.entries) && book.entries.length <= 5000);
+  const ids = new Set();
+  for (const b of book.entries) {
+    validate(b && ['title','url','collection','description','notes','id'].every(k =>
+      typeof b[k] === 'string' && !b[k].includes('\0')));
+    validate(b.id && encode(b.id).length <= 256 && !ids.has(b.id) &&
+      (b.base == null ? /^mobile-[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(b.id) :
+        book.library && /^[a-f0-9]{64}$/.test(b.base)));
+    ids.add(b.id);
+    validate(b.title.trim() && validAddress(b.url) && typeof b.favorite === 'boolean' &&
+      typeof b.trashed === 'boolean' && ['read','unread','archived'].includes(b.status));
+    const parts = b.collection.split('/');
+    const plain = x => typeof x === 'string' && x && x === x.trim() && !/[\p{Cc}]/u.test(x);
+    validate(parts.length <= 32 && parts.every(x => plain(x) && x !== '.' && x !== '..'));
+    validate(Array.isArray(b.tags) && b.tags.every(plain) && new Set(b.tags).size === b.tags.length);
+  }
+}
+function validAddress(value) {
+  try {
+    if (!/^https?:\/\/[^/\\?#]/i.test(value) || /[\s\\\p{Cc}]/u.test(value)) return false;
+    const u = new URL(value);
+    return !!u.hostname && !u.username && !u.password && !value.split(/[/?#]/)[2].includes('@');
+  } catch { return false; }
+}
+function base64(data) {
+  let s = '';
+  for (let i = 0; i < data.length; i += 8192) s += String.fromCharCode(...data.subarray(i,i+8192));
+  return btoa(s).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
+}
+async function encryptBook(book, phrase) {
+  checkBook(book);
+  const raw = encode(JSON.stringify(book));
+  if (raw.length > 8388608) throw Error('The copy exceeds 8 MiB. Reduce the selection or shorten your notes.');
+  validate(phrase && encode(phrase).length <= 4096);
+  const p2s = crypto.getRandomValues(new Uint8Array(16));
+  const alg = 'PBES2-HS512+A256KW';
+  const salt = new Uint8Array([...encode(alg), 0, ...p2s]);
+  const header = base64(encode(JSON.stringify({alg,enc:'A256GCM',p2c:600000,
+    p2s:base64(p2s),typ:'application/vnd.openmarks.mobile+json'})));
+  const kdf = await crypto.subtle.importKey('raw',encode(phrase),'PBKDF2',false,['deriveKey']);
+  const wrapper = await crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:600000,hash:'SHA-512'},
+    kdf,{name:'AES-KW',length:256},false,['wrapKey']);
+  const key = await crypto.subtle.generateKey({name:'AES-GCM',length:256},true,['encrypt']);
+  const wrapped = new Uint8Array(await crypto.subtle.wrapKey('raw',key,wrapper,'AES-KW'));
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const cipher = new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:encode(header)},key,raw));
+  return [header,...[wrapped,iv,cipher.slice(0,-16),cipher.slice(-16)].map(base64)].join('.');
+}
+
+const apple = globalThis.webkit?.messageHandlers?.mobile;
+const android = globalThis.OpenMarksHost;
+const native = !!(apple || android);
+const callbacks = new Map();
+let serial = 0;
+function receiveMobile(id, data, error) {
+  const pair = callbacks.get(id);
+  callbacks.delete(id);
+  if (pair) error ? pair.reject(Error(error)) : pair.resolve(data);
+}
+function host(op, value = '') {
+  if (apple) return apple.postMessage({op,value});
+  if (!android) throw Error('No device bridge.');
+  return new Promise((resolve,reject) => {
+    callbacks.set(++serial, {resolve,reject});
+    android.request(serial,op,value);
+  });
+}
+const cacheKey = 'openmarks.mobile.v1';
+let encrypted = '', saved = '', picked = '', phrase = '', book = null;
+let creating = false, index = -1, offset = 0, generation = 0, busy = false, shareID = '';
+const notify = text => { $('notice').textContent = text; };
+const show = id => {
+  for (const s of ['gate','shelf','editor']) $(s).hidden = id !== s;
+  $('lock').hidden = id === 'gate';
+  window.scrollTo(0,0);
+};
+function action(fn) {
+  return async () => {
+    if (busy) return;
+    const epoch = generation;
+    busy = $('work').disabled = true;
+    notify('');
+    try { await fn(epoch); }
+    catch (err) { if (generation === epoch) notify(err?.message || 'Operation failed. Please try again.'); }
+    finally { if (generation === epoch) busy = $('work').disabled = false; }
+  };
+}
+function mode(create) {
+  creating = create;
+  $('createFields').hidden = !create;
+  $('create').textContent = create ? 'Cancel' : 'Start new';
+  $('open').textContent = create ? 'Create' : 'Unlock';
+  $('fileLabel').hidden = create || native;
+  $('pick').hidden = create || !native;
+  $('shareHint').hidden = !native;
+  $('resumeBox').hidden = create || !encrypted;
+  $('selected').textContent = create ? '' : picked ? 'Selected encrypted file' : encrypted ? 'Last copy ready to unlock' : '';
+  $('password').value = $('repeat').value = '';
+}
+function clearForm() {
+  for (const id of ['title','url','tags','notes','description','collection']) $(id).value = '';
+  $('status').value = 'unread';
+  $('favorite').checked = false;
+  $('duplicate').textContent = '';
+  shareID = '';
+  index = -1;
+}
+function lock() {
+  const interrupted = busy && book && !$('editor').hidden;
+  generation++;
+  book = null;
+  busy = $('work').disabled = false;
+  phrase = '';
+  $('search').value = '';
+  for (const id of ['cards','name','folder','shares','storage','count','page']) $(id).replaceChildren();
+  clearForm();
+  mode(false);
+  show('gate');
+  notify(interrupted ? 'Saving was interrupted. Unlock and check the last bookmark before leaving.' : encrypted && encrypted !== saved ? 'Your last copy is only in memory. Unlock and save a file before closing.' : '');
+}
+function option(text, value) {
+  const el = document.createElement('option');
+  el.textContent = text;
+  el.value = value;
+  return el;
+}
+function library(reset = true) {
+  clearForm();
+  show('shelf');
+  $('name').textContent = book.name;
+  $('storage').textContent = saved === encrypted ? 'Encrypted on device' : 'In memory only';
+  const folder = $('folder');
+  const before = folder.value;
+  folder.replaceChildren(option('All collections',''));
+  const folders = [...new Set(book.entries.map(b => b.collection))].sort();
+  for (const f of folders) folder.append(option(f,f));
+  folder.value = !reset && folders.includes(before) ? before : '';
+  if (reset) {
+    $('filter').value = 'active';
+    $('search').value = '';
+  }
+  render();
+  refreshShares();
+}
+function element(kind,text) {
+  const el = document.createElement(kind);
+  el.textContent = text;
+  return el;
+}
+function render(page = 0) {
+  if (!book) return;
+  const mode = $('filter').value;
+  const terms = $('search').value.toLowerCase().trim().split(/\s+/);
+  const f = $('folder').value;
+  const items = [];
+  book.entries.forEach((b,i) => {
+    if ((f && b.collection !== f) || b.trashed !== (mode === 'trashed')) return;
+    if (mode !== 'trashed' && ((mode === 'archived') !== (b.status === 'archived') ||
+      (mode === 'favorite' && !b.favorite) || (mode === 'unread' && b.status !== 'unread'))) return;
+    const text = [b.title,b.collection,b.url,b.description,b.notes,...b.tags].join(' ').toLowerCase();
+    if (terms.every(t => text.includes(t))) items.push(i);
+  });
+  const end = Math.max(0, Math.ceil(items.length / 30)-1);
+  offset = Math.max(0, Math.min(end,page));
+  $('count').textContent = items.length ? items.length + (items.length === 1 ? ' bookmark' : ' bookmarks') : 'No matches. Try changing the filters.';
+  $('cards').replaceChildren();
+  for (const i of items.slice(offset*30,offset*30+30)) {
+    const b = book.entries[i];
+    const card = element('button','');
+    card.className = 'card';
+    card.append(element('span',(b.favorite ? '★ ' : '') + b.collection + ' · ' + (b.trashed ? 'Trash' : b.status)),
+      element('b',b.title),element('small',b.url));
+    if (b.description) card.append(element('small',b.description));
+    card.onclick = () => edit(i);
+    $('cards').append(card);
+  }
+  $('pager').hidden = !end;
+  $('prev').disabled = !offset;
+  $('next').disabled = offset === end;
+  $('page').textContent = (offset+1) + ' of ' + (end+1);
+}
+function duplicate() {
+  $('duplicate').textContent = book.entries.some((b,i) => i !== index && b.url === $('url').value.trim())
+    ? 'This address already exists. Saving keeps separate bookmarks.' : '';
+}
+function edit(i = -1, incoming) {
+  notify('');
+  index = i;
+  shareID = incoming?.id || '';
+  const b = book.entries[i] || {url:incoming?.url || '',title:incoming?.title || '',tags:[],
+    status:'unread',collection:'Inbox',notes:'',description:'',favorite:false};
+  for (const k of ['url','title','collection','description','notes','status']) $(k).value = b[k];
+  $('tags').value = b.tags.join('\n');
+  $('favorite').checked = b.favorite;
+  $('heading').textContent = i === -1 ? 'Add bookmark' : 'Edit bookmark';
+  $('visit').hidden = $('trash').hidden = i === -1;
+  $('trash').textContent = b.trashed ? 'Restore' : 'Move to Trash';
+  show('editor');
+  duplicate();
+}
+async function commit(next,epoch,creating = false) {
+  checkBook(next);
+  if (!creating && saved && saved !== encrypted && !confirm('Replace the previous encrypted working copy on this device? Save a separate file first if you still need it.')) return;
+  if (creating && (encrypted || saved) && !confirm('Start a new collection and replace the current working copy? Save a separate file first if you need it.')) return;
+  const token = await encryptBook(next,phrase);
+  if (epoch !== generation) return;
+  let persisted = false;
+  try {
+    if (native) persisted = await host('remember',token);
+    else {
+      if ((localStorage.getItem(cacheKey) || '') !== saved) throw Error('Working copy changed.');
+      localStorage.setItem(cacheKey,token);
+      persisted = localStorage.getItem(cacheKey) === token;
+    }
+  } catch {}
+  if (persisted) saved = token;
+  encrypted = token;
+  if (epoch !== generation) { mode(false); return; }
+  const pending = shareID;
+  book = next;
+  picked = $('file').value = '';
+  if (pending && persisted) {
+    try { await host('remove',pending); } catch {}
+    if (epoch !== generation) return;
+  }
+  library(creating || index === -1);
+  notify(persisted ? 'Saved on this device. Save a copy for your Mac.' :
+    'Only in memory. Save a copy before closing. Storage changed, is unavailable or is full.');
+}
+async function update(epoch,trash = false) {
+  const next = {...book,entries:[...book.entries]};
+  const old = next.entries[index];
+  if (trash) {
+    if (!old) return;
+    next.entries[index] = {...old,trashed:!old.trashed};
+  } else {
+    const url = $('url').value.trim();
+    if (!validAddress(url)) throw Error('Enter an HTTP or HTTPS address without sign-in details.');
+    const collection = $('collection').value.trim();
+    if (!collection || collection.split('/').length > 32 || collection.split('/').some(p =>
+      !p.trim() || p !== p.trim() || p === '.' || p === '..' || /[\p{Cc}]/u.test(p)))
+      throw Error('Use a name for each collection level, such as Reading/Books.');
+    const b = {...(old || {id:'mobile-'+(shareID || crypto.randomUUID()),trashed:false}),
+      url,collection,title:$('title').value.trim() || new URL(url).hostname,
+      tags:[...new Set($('tags').value.split('\n').map(t=>t.trim()).filter(Boolean))],
+      notes:$('notes').value,description:$('description').value,
+      status:$('status').value,favorite:$('favorite').checked};
+    // Don't normalize multiline text or original titles on unrelated edits.
+    if (old) {
+      for (const key of ['notes','description']) if (old[key].replace(/\r\n?/g,'\n') === b[key]) b[key] = old[key];
+      if (old.title.replace(/[\r\n]/g,'').trim() === b.title) b.title = old.title;
+    }
+    if (old) next.entries[index] = b;
+    else {
+      if (next.entries.length >= 5000) throw Error('This copy already contains 5,000 bookmarks.');
+      if (next.entries.some(e => e.id === b.id)) throw Error('This shared link was already added. Dismiss it in Shared links.');
+      next.entries.unshift(b);
+    }
+  }
+  await commit(next,epoch);
+}
+let refreshID = 0;
+async function refreshShares() {
+  if (!native || !book) return;
+  const epoch = generation, refresh = ++refreshID;
+  try {
+    const links = await host('inbox');
+    if (!book || epoch !== generation || refresh !== refreshID) return;
+    $('shares').replaceChildren();
+    for (const item of links) {
+      if (!validAddress(item.url)) continue;
+      const line = element('p',item.url);
+      const add = element('button','Review');
+      const discard = element('button','Dismiss');
+      add.onclick = () => edit(-1,item);
+      discard.onclick = action(async () => {
+        if (confirm('Remove this link from the shared inbox?')) {
+          await host('remove',item.id);
+          await refreshShares();
+        }
+      });
+      const bar = element('div','');
+      bar.className = 'actions';
+      bar.append(add,discard);
+      $('shares').append(line,bar);
+    }
+    $('inbox').hidden = !$('shares').children.length;
+  } catch { if (book && epoch === generation) notify('Shared inbox unavailable. Check app permissions.'); }
+}
+async function unlock(epoch) {
+  if (!crypto?.subtle) throw Error('Open this file in a browser with local Web Crypto support.');
+  const pass = $('password').value;
+  const repeat = $('repeat').value;
+  $('password').value = $('repeat').value = '';
+  if (creating) {
+    if (Array.from(pass.trim()).length < 12 || encode(pass).length > 4096 || pass !== repeat)
+      throw Error('Enter the same passphrase twice, using at least 12 characters.');
+    phrase = pass;
+    try { await commit({format:'openmarks-mobile-1',name:'My bookmarks',library:'',entries:[]},epoch,true); }
+    finally { if (!book) phrase = ''; }
+    return;
+  }
+  const token = picked || encrypted;
+  if (!token) throw Error('Choose a .omedit file or start a new collection.');
+  let data;
+  try { data = await decodeCopy(token,pass); }
+  catch { throw Error('Check the mobile passphrase and .omedit file.'); }
+  if (generation !== epoch) return;
+  if (picked && encrypted && encrypted !== saved && encrypted !== picked &&
+      !confirm('Replace the copy in memory? Save a file first if you still need it.')) return;
+  phrase = pass;
+  encrypted = token;
+  picked = $('file').value = '';
+  book = data;
+  library();
+}
+async function pick(epoch) {
+  const file = $('file').files?.[0];
+  picked = '';
+  $('selected').textContent = '';
+  if (file && file.size > MAX) throw Error('Choose a file under 12 MiB.');
+  const token = native ? await host('open') : await file?.text();
+  // A native document picker can background and lock the editor. Accept
+  // only its encrypted selection on the locked screen, never auto-unlock.
+  if (!token || book || creating || (!native && epoch !== generation)) return;
+  if (token.length > MAX) throw Error('Choose a file under 12 MiB.');
+  picked = token;
+  $('selected').textContent = 'Selected encrypted file';
+}
+$('file').onchange = $('pick').onclick = action(pick);
+$('resume').onclick = () => { picked = $('file').value = ''; mode(false); };
+$('forget').onclick = action(async () => {
+  if (!confirm('Forget the encrypted working copy on this device? Separate exported files stay in place.')) return;
+  if (native) await host('forget'); else localStorage.removeItem(cacheKey);
+  saved = encrypted = picked = $('file').value = '';
+  lock();
+});
+$('create').onclick = () => { notify(''); mode(!creating); };
+$('open').onclick = action(unlock);
+$('password').onkeydown = e => { if (e.key === 'Enter' && !creating) $('open').click(); };
+$('lock').onclick = () => { if (!busy) lock(); };
+$('search').oninput = $('filter').onchange = $('folder').onchange = () => render();
+$('prev').onclick = () => render(offset-1);
+$('next').onclick = () => render(offset+1);
+$('add').onclick = () => edit();
+$('cancel').onclick = () => { notify(''); library(false); };
+$('url').oninput = duplicate;
+$('visit').onclick = action(async () => {
+  const url = book.entries[index]?.url;
+  if (!url || !validAddress(url) || url !== $('url').value) throw Error('Save your changed address before opening it.');
+  if (!confirm('Open this address in your browser? The editor will lock and clear unsaved edits.\n\n' + url)) return;
+  if (native) await host('visit',url);
+  else window.open(url,'_blank','noopener,noreferrer');
+});
+$('save').onclick = action(epoch => update(epoch));
+$('trash').onclick = action(epoch => update(epoch,true));
+$('export').onclick = action(async epoch => {
+  if (native) {
+    const done = await host('export',encrypted);
+    if (generation === epoch) notify(done ? 'Saved an encrypted copy.' : 'Save canceled.');
+  } else {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([encrypted],{type:'application/octet-stream'}));
+    a.download = 'OpenMarks.omedit';
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href),60000);
+    notify('Check your downloads for OpenMarks.omedit before closing.');
+  }
+});
+document.addEventListener('visibilitychange',() => {
+  if (document.hidden) lock();
+  else refreshShares();
+});
+window.addEventListener('pagehide',lock);
+async function start() {
+  $('work').disabled = true;
+  try {
+    const copy = native ? await host('resume') : localStorage.getItem(cacheKey);
+    if (copy && copy.length <= MAX) saved = encrypted = copy;
+  } catch {}
+  $('work').disabled = false;
+  mode(false);
+}
+start();
+</script>
+</body></html>

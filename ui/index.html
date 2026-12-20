@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src SCRIPT_HASHES; base-uri 'none'; form-action 'none'; connect-src 'none'; frame-src 'none'">
+<title>OpenMarks</title>
+<style>/* STYLES */</style>
+</head>
+<body>
+<header id="header" hidden>
+ <button id="sidebarToggle" title="Toggle sidebar" aria-label="Toggle sidebar" aria-controls="sidebar" data-icon="side"></button>
+ <div class="brand"><i class="appIcon" aria-hidden="true"></i>OpenMarks</div>
+ <span id="total"></span>
+ <button id="add" class="primary" aria-label="Add bookmark"><i data-icon="plus"></i><span>Add bookmark</span></button>
+ <button id="import" aria-label="Import" title="Import"><i data-icon="download"></i><span>Import</span></button>
+ <button id="export" aria-label="Export" title="Export"><i data-icon="upload"></i><span>Export</span></button>
+ <button id="select" aria-pressed="false">Select</button>
+</header>
+<section id="rescue" aria-labelledby="rescueTitle" hidden>
+ <i class="appIcon" aria-hidden="true"></i>
+ <h1 id="rescueTitle">Restore your library</h1>
+ <p id="rescueMessage" role="status"></p>
+ <div id="recoveryChoices">
+ <p>Choose an OpenMarks revision folder or a full JSON export. You’ll review the copy before restoring it.</p>
+ <div class="line"><button id="rescueFolder" class="primary">Choose recovery folder</button><button id="rescueJSON">Choose JSON file</button></div>
+ </div>
+ <div class="line" id="retryChoice" hidden><button id="retryLoad" class="primary">Try again</button></div>
+ <div id="unlockBox" class="line" hidden><button class="primary" id="unlock">Unlock library</button><button id="rescueEncrypted" hidden>Restore encrypted backup</button></div>
+ <p role="alert" id="rescueError"></p>
+</section>
+<div id="shade" hidden></div>
+<div id="layout" hidden>
+ <aside id="sidebar" aria-label="Library">
+  <div class="line mobile"><strong>Library</strong><button id="closeSide" data-icon="x" aria-label="Close sidebar"></button></div>
+  <div id="mobileFiles" class="mobile line"><button id="importSmall">Import</button><button id="exportSmall">Export</button></div><input type="search" id="navFilter" placeholder="Filter sidebar" aria-label="Filter collections, tags and saved searches" autocomplete="off">
+  <nav id="nav" aria-label="Browse library"></nav>
+  <button id="organize"><i data-icon="all"></i>Organize</button>
+  <button id="workspace"><i data-icon="folder"></i>Profiles &amp; sync</button>
+  <button id="storage" aria-label="Library settings and recovery" aria-describedby="status"><i data-icon="disk"></i><span id="status" role="status">Opening library…</span></button>
+ </aside>
+ <main id="main">
+  <div id="demoBar" class="line" hidden>
+   <strong>Demo library</strong><span>Changes disappear when you close this window.</span>
+   <button id="closeDemo">Close demo</button>
+  </div>
+  <div id="notice" role="alert" hidden></div>
+  <section class="searchbox" aria-label="Search and filter">
+   <label class="search"><i data-icon="search"></i><input id="q" type="search" autocomplete="off" placeholder="Search bookmarks, collections, tags, or notes…" aria-label="Search bookmarks"></label>
+   <div class="line searchActions"><div id="chips" class="line"></div><button id="savedMenu" title="Saved searches and search operators">Saved searches</button></div>
+  </section>
+  <div class="line toolbar">
+   <h1 id="summary" role="status"></h1>
+   <select id="order" aria-label="Sort bookmarks"><option value="new">Recently added</option><option value="title">Title, A to Z</option><option value="host">Website</option><option value="opened">Recently opened</option></select>
+   <select id="view" aria-label="Bookmark view"><option value="list">List</option><option value="grid">Comfortable</option><option value="compact">Compact</option></select>
+   <div class="line resultPages" role="group" aria-label="Bookmark pages" hidden></div>
+  </div>
+  <div id="bulk" class="line" hidden><button id="allVisible">Select all visible</button><span id="picked" role="status"></span><button id="editBatch" disabled>Edit selected</button><button id="move" disabled>Move to Trash</button></div>
+  <div id="list"></div>
+  <div class="line resultPages" role="group" aria-label="Bookmark pages" hidden></div>
+  <div id="empty" hidden><i data-icon="mark"></i><h2 id="emptyTitle"></h2><p id="emptyText"></p>
+   <button id="start" class="primary">Add a bookmark</button><button id="loadFile">Import bookmarks</button><button id="sample">Import 12 examples</button>
+   <button id="restoreFolder" hidden>Restore from a recovery folder</button>
+   <div id="demoIntro" hidden>
+    <strong>Explore 100 bookmarks</strong>
+    <p>Try a separate library. Your changes disappear when you close the demo.</p>
+    <button id="openDemo">Open demo library</button>
+   </div>
+   <button id="reset">Search all bookmarks</button>
+  </div>
+ </main>
+</div>
+<dialog role="dialog" aria-modal="true" id="editor" aria-labelledby="editTitle">
+ <form id="form" autocomplete="off" novalidate>
+  <div class="line"><h2 id="editTitle">Add bookmark</h2><button type="button" id="dismiss" aria-label="Close details" data-icon="x"></button></div>
+  <label>Website<input id="url" type="text" inputmode="url" placeholder="https://example.org" required autocapitalize="none" spellcheck="false"></label>
+  <div id="duplicate" hidden><p id="dupText"></p><button id="existing" type="button">View existing</button></div>
+  <label>Title<input id="title" placeholder="Use the website name"></label>
+  <div class="pair">
+   <label>Collection<input id="collection" list="folders" placeholder="Work/Reference"><datalist id="folders"></datalist></label>
+   <label>Reading status<select id="reading"><option value="unread">Unread</option><option value="read">Read</option><option value="archived">Archived</option></select></label>
+  </div>
+  <label>Tags<input id="tags" placeholder="Separate tags with commas"></label>
+  <div id="hints"></div>
+  <label>Description<textarea id="description" rows="2"></textarea></label>
+  <label>Notes<textarea id="notes" rows="4" placeholder="What would you like to remember?"></textarea></label>
+  <div class="line tools"><button id="open" type="button">Open website ↗</button><button id="copy" type="button">Copy URL</button><button id="markdown" type="button">Copy Markdown</button><button id="quote" type="button">Copy quote</button></div>
+  <details id="filesBox"><summary id="filesLabel">Attachments and page snapshots</summary><div id="fileRows"></div></details>
+  <p id="editMessage" role="alert"></p>
+  <div class="line end"><button type="button" id="trash">Move to Trash</button><button type="button" id="cancel">Cancel</button><button class="primary" id="save" aria-keyshortcuts="Meta+S Control+S" title="Save bookmark (⌘S)">Save</button></div>
+ </form>
+</dialog>
+<dialog role="dialog" aria-modal="true" id="settings" aria-labelledby="settingsTitle">
+ <div role="group" aria-labelledby="settingsTitle">
+ <h2 id="settingsTitle">Library settings</h2>
+ <label>Color theme<select id="theme"><option value="teal">Teal and ivory</option><option value="violet">Violet and gray</option></select></label>
+ <h3>Recovery</h3>
+ <p id="revision" role="status"></p><p id="location"></p><p id="pending" role="alert"></p>
+ <button id="safety">Encryption and retention</button><p id="copyPrivacy">Copies are unencrypted. Anyone with folder access can read URLs, notes, imported originals and Trash. Older revisions remain until you remove them.</p>
+ <p>Each change saves a full copy. A folder on this disk won’t protect against losing the disk. A verified copy doesn’t confirm cloud sync.</p>
+ <div class="line"><button id="choose" class="primary">Choose folder</button><button id="retry">Retry</button><button id="stop">Stop copies</button><button id="done">Done</button></div>
+ </div>
+</dialog>
+<dialog role="dialog" aria-modal="true" id="preview" aria-labelledby="previewTitle">
+ <div role="group" aria-labelledby="previewTitle">
+ <h2 id="previewTitle">Import preview</h2>
+ <p id="plan" role="status"></p>
+ <label id="matchOption" hidden>
+  <input type="checkbox" id="skipMatches">
+  <span>Skip matching URLs (<span id="matchCount"></span>)<small>Checks exact URLs in your library, including Trash, and earlier entries in this import.</small></span>
+ </label>
+ <div class="line" id="matchNav" hidden>
+  <button type="button" id="nextMatch" aria-controls="details">Next matching URL</button>
+  <span id="matchPosition" role="status"></span>
+ </div>
+ <ul id="details" tabindex="0" aria-label="Preview details. Use left and right arrows to change pages, Home for first and End for last." aria-keyshortcuts="ArrowLeft ArrowRight Home End"></ul>
+ <div id="pages" class="line" hidden>
+  <button id="prevPage">Previous</button><span id="pageRange" role="status" title="Focus the preview list and use ← or →"></span><button id="nextPage">Next</button>
+ </div>
+ <p id="importError" role="alert"></p>
+ <div class="line end"><button id="cancelImport">Cancel</button><button class="primary" id="commitImport">Import</button></div>
+ </div>
+</dialog>
+<dialog id="tools" aria-labelledby="toolsTitle">
+ <div class="line"><h2 id="toolsTitle">Library tools</h2><button id="toolsDone" aria-label="Close tools" data-icon="x"></button></div>
+ <div id="toolTabs" class="line"></div>
+ <p id="toolStatus" role="status"></p>
+ <div id="toolBody"></div>
+</dialog>
+<div id="checking" role="status" hidden>Checking the selected files…</div>
+<div id="toast" role="status" hidden></div>
+<script>/* CODE */</script>
+</body></html>

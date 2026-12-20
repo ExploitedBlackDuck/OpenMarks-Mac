@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'; base-uri 'none'; connect-src 'none'">
+<title>OpenMarks · Sample library</title>
+<style>
+:root{color-scheme:light dark;--bg:#fff;--bar:#f4f5f8;--ink:#1c202a;--sub:#626977;--line:#e5e7ed;--hi:#e3edff;--active:#0758bc;--blue:#0764da;--hover:#f6f8fb;--gold:#ad6500;--bad:#bf2c30;--label:#676d7a;--tag:#edf1f6}
+@media(prefers-color-scheme:dark){:root{--bg:#1b1c20;--bar:#22242a;--ink:#f8f8f9;--sub:#b6bbc7;--line:#393b42;--hi:#173c67;--active:#9ccaff;--blue:#1768d2;--hover:#2b2e34;--gold:#ffc55d;--bad:#ff938d;--label:#b4bac7;--tag:#30343b}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.42 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif}
+button,input,select,textarea,a{font:inherit;color:inherit}
+button,a,select{cursor:pointer}
+button,a{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:8px 11px;border:none;border-radius:9px;background:none;text-decoration:none;min-height:36px}
+button:hover,a:hover{background:var(--hover)}
+:focus-visible{outline:3px solid var(--active);outline-offset:2px}
+button.primary,a.primary{background:var(--blue);color:white;font-weight:600;padding-inline:15px}
+.primary:hover{filter:brightness(1.08)}
+svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+h1,h2,p{margin:0}
+[hidden]{display:none!important}
+.app{display:grid;grid-template-columns:234px minmax(0,1fr);min-height:100dvh}
+aside{position:sticky;top:0;height:100dvh;background:var(--bar);border-right:1px solid var(--line);padding:26px 14px 18px;display:flex;flex-direction:column;gap:18px;overflow:auto}
+.brand{display:flex;align-items:center;gap:10px;font-size:19px;font-weight:700;letter-spacing:-.55px;padding:0 9px 3px}
+.mark{display:grid;place-items:center;justify-content:center;color:white;width:32px;height:32px;border-radius:10px;background:linear-gradient(145deg,#469bff,#0051bf)}
+.mark svg{fill:white;stroke-width:1.5}
+nav{display:grid;gap:3px;min-height:0;overflow-y:auto;padding:4px 3px;scrollbar-width:thin}
+nav button{justify-content:start;text-align:left;font-size:14px;gap:11px;padding:8px 10px;border-radius:8px;min-height:38px}
+nav button svg{color:var(--active)}
+nav button.chosen{color:var(--active);background:var(--hi);font-weight:600}
+nav button small{margin-left:auto;font-size:12px;color:var(--sub);font-variant-numeric:tabular-nums}
+nav h2{margin:20px 10px 6px;font-size:12px;letter-spacing:.15px;color:var(--label);font-weight:600}
+.dot{width:10px;height:10px;border-radius:50%;margin:0 5px}
+.demo{flex-shrink:0;margin-top:auto;color:var(--sub);font-size:12px;padding:15px 10px 0;border-top:1px solid var(--line)}
+.demo b{display:flex;align-items:center;gap:7px;color:var(--ink);font-size:13px;margin-bottom:4px}
+.demo button{padding:4px 0;min-height:30px;color:var(--active);font-weight:550}
+main{min-width:0;max-width:1280px;margin:0 auto;width:100%;padding:24px clamp(20px,3.2vw,54px) 40px}
+.toolbar,.heading,.buttons,.flex{display:flex;align-items:center;gap:12px}
+.toolbar{justify-content:space-between;gap:18px}
+.search{display:flex;align-items:center;padding:0 12px;gap:9px;min-height:40px;flex:1;max-width:495px;background:var(--bar);border:1px solid var(--line);border-radius:11px;color:var(--sub)}
+.search:focus-within{outline:2px solid var(--active)}
+.search input{background:none;color:var(--ink);border:0;outline:none;width:100%;min-width:0;padding:9px 0;font-size:15px}
+input::placeholder,textarea::placeholder{color:var(--sub);opacity:1}
+kbd{white-space:nowrap;font:12px system-ui;color:var(--sub)}
+.heading{margin:34px 0 14px;justify-content:space-between;flex-wrap:wrap}
+h1{font-size:28px;font-weight:700;letter-spacing:-.85px;line-height:1.25;overflow-wrap:anywhere}
+#summary{color:var(--sub);font-size:13px;margin-top:4px}
+.segment{display:flex;background:var(--bar);border-radius:9px;padding:3px;gap:2px}
+.segment button{padding:5px 9px;min-height:28px;border-radius:7px;color:var(--sub)}
+.segment button[aria-pressed=true]{background:var(--bg);color:var(--active);box-shadow:0 1px 4px #10162a22}
+.segment svg{width:17px;height:17px}
+select#order{font-size:13px;border:none;background:var(--bg);color:var(--sub);padding:6px 0;max-width:160px}
+.row{display:flex;align-items:center;border-bottom:1px solid var(--line);gap:10px;position:relative;min-width:0}
+#list:not(.grid){border-top:1px solid var(--line)}
+.row:hover{background:var(--hover)}
+.book{display:flex;gap:15px;justify-content:start;text-align:left;flex:1;min-width:0;padding:16px 4px;position:relative}
+.book:hover{background:none}
+.tile{height:40px;width:40px;border-radius:12px;display:grid;place-items:center;color:var(--paint);background:var(--tint);flex:none}
+.tile svg{width:23px;height:23px;stroke-width:1.75}
+.words{min-width:0;flex:1}
+.title,.meta{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.title{font-size:15px;letter-spacing:-.18px;font-weight:600}
+.meta{font-size:13px;color:var(--sub);margin-top:3px}
+.folder,.date{font-size:13px;color:var(--sub);min-width:108px}
+.date{min-width:68px;text-align:right;font-variant-numeric:tabular-nums}
+.star{color:var(--sub);padding:8px;flex:none}
+.star[aria-pressed=true]{color:var(--gold)}
+.star[aria-pressed=true] svg{fill:currentColor}
+.badge{display:inline-block;vertical-align:2px;margin-right:7px;width:7px;height:7px;border-radius:50%;background:#2985f6}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(255px,100%),1fr));gap:14px}
+.grid .row{border:1px solid var(--line);border-radius:15px;align-items:start}
+.grid .book{display:flex;flex-direction:column;align-items:start;padding:18px;gap:15px}
+.grid .words{width:100%}
+.grid .star{position:absolute;right:10px;top:12px}
+.grid .folder{display:block;min-width:0;white-space:nowrap;overflow:hidden;width:100%;text-overflow:ellipsis}
+.grid .date{display:none}
+#empty{text-align:center;margin:60px 0;color:var(--sub)}
+#empty h2{font-size:20px;color:var(--ink);margin-bottom:7px}
+#empty button,.link{color:var(--active)}
+dialog{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:18px;width:min(478px,94vw);max-height:94dvh;padding:24px;box-shadow:0 14px 60px #11172736}
+dialog::backdrop{background:#13274940;backdrop-filter:blur(2px)}
+dialog h2{font-size:22px;letter-spacing:-.45px}
+dialog .flex{justify-content:space-between}
+.form{display:grid;gap:12px;margin:17px 0}
+.form label{display:grid;gap:4px;font-size:13px;font-weight:550;min-width:0}
+.form input,.form textarea,.form select{min-width:0;width:100%;font-size:15px;font-weight:400;padding:9px;background:var(--bar);border:1px solid var(--line);border-radius:8px}
+.form textarea{resize:vertical}
+.form .pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:9px}
+.end{display:flex;justify-content:end;align-items:center;gap:6px;flex-wrap:wrap}
+#trash{color:var(--bad);margin-right:auto;padding-left:2px}
+#open{font-size:13px;color:var(--active);padding-left:0}
+#warning{padding:10px;background:var(--bar);border-radius:8px;font-size:13px}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);padding:10px 16px;background:var(--ink);color:var(--bg);border-radius:12px;display:flex;align-items:center;gap:10px;box-shadow:0 2px 12px #0002;max-width:95vw;width:max-content;z-index:3}
+#toast button{background:var(--bg);color:var(--active);font-weight:600}
+#menu,#closeSide,#shade{display:none}
+@media(max-width:1020px){.folder{display:none}.app{grid-template-columns:207px minmax(0,1fr)}}
+@media(max-width:760px){
+.app{display:block}main{padding:16px 18px 44px}aside{display:none}
+#menu,#closeSide{display:inline-flex;padding:7px;min-width:44px}
+#closeSide{margin-left:auto}
+.app.reveal aside{display:flex;position:fixed;z-index:5;left:0;top:0;width:min(290px,91vw)}
+.app.reveal #shade{display:block;position:fixed;inset:0;background:#14223c55;z-index:4}
+.toolbar{gap:6px}.toolbar .primary{width:44px;flex:none;padding:8px}.toolbar span,kbd{display:none}
+.toolbar .primary svg{width:23px;height:23px}.search{min-width:0}
+.heading{margin:23px 0 13px;align-items:center;gap:8px}
+h1{font-size:23px}.buttons{gap:6px}select#order{max-width:116px}
+button,a,#order,.segment button,.demo button,nav button{min-height:44px}
+.segment button,.star{min-width:44px}.book{gap:11px;padding:14px 0}
+.row{gap:0}.title{font-size:15px}.date{display:none}.grid .folder{display:block}
+.form input,.form textarea,.form select,.search input{font-size:16px}
+dialog{padding:17px}.tile{width:36px;height:36px}.end{gap:2px}
+}
+@media(max-width:500px){.heading{align-items:start}.buttons{width:100%;justify-content:space-between}.segment button{min-height:44px}.segment{padding:1px}.heading{margin-bottom:8px}#summary{margin-top:2px}.form .pair{grid-template-columns:1fr}#trash{font-size:13px}}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+<div id="shade"></div>
+<aside id="sidebar" aria-label="Library navigation">
+<div class="brand"><span class="mark" data-i="mark"></span>OpenMarks<button id="closeSide" aria-label="Close sidebar" data-i="x"></button></div>
+<nav id="nav" aria-label="Browse"></nav>
+<div class="demo"><b><span data-i="disk"></span>Sample library</b>Changes reset on reload.<br><button id="export">Download sample JSON</button></div>
+</aside>
+<main id="main">
+<div class="toolbar"><button id="menu" data-i="side" aria-label="Show sidebar" aria-expanded="false"></button>
+<label class="search"><span data-i="search"></span><input aria-label="Search bookmarks" type="search" id="q" placeholder="Search bookmarks" autocomplete="off"><kbd id="hint">⌘ F</kbd></label>
+<button id="add" class="primary" aria-label="New bookmark"><i data-i="plus"></i><span>New bookmark</span></button></div>
+<div class="heading"><div><h1 id="heading">All Bookmarks</h1><p id="summary" role="status"></p></div>
+<div class="buttons"><select id="order" aria-label="Sort bookmarks"><option value="new">Newest first</option><option value="title">Title, A to Z</option><option value="host">Website</option></select>
+<div class="segment" role="group" aria-label="Layout"><button id="rows" title="List view" aria-label="List view" aria-pressed="true" data-i="rows"></button><button id="cards" title="Gallery view" aria-label="Gallery view" aria-pressed="false" data-i="cards"></button></div></div></div>
+<div id="list"></div>
+<div id="empty" hidden><h2>No bookmarks found</h2><p>Try another search or browse all bookmarks.</p><button id="reset">Show all bookmarks</button></div>
+</main></div>
+<dialog id="editor" aria-labelledby="editorTitle">
+<form id="form" autocomplete="off">
+<div class="flex"><h2 id="editorTitle">New bookmark</h2><button type="button" id="cancelX" aria-label="Close" data-i="x"></button></div>
+<div class="form">
+<label>Website<input id="website" type="url" placeholder="https://example.org" required></label>
+<div id="warning" role="status" hidden></div>
+<label>Title<input id="name" placeholder="Use the website name"></label>
+<div class="pair"><label>Collection<select id="group"></select></label><label>Reading status<select id="reading"><option value="unread">Unread</option><option value="read">Read</option><option value="archived">Archived</option></select></label></div>
+<label>Tags<input id="tags" placeholder="Use commas to separate tags"></label>
+<label>Notes<textarea id="notes" rows="3" placeholder="What would you like to remember?"></textarea></label>
+</div>
+<div class="end"><button type="button" id="trash">Move to Trash</button><button type="button" id="cancel">Cancel</button><button class="primary" id="submit">Save</button></div>
+<div class="flex"><a id="open" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">Open website ↗</a><small style="color:var(--sub)">Sample only · resets on reload</small></div>
+</form></dialog>
+<div id="toast" role="status" hidden></div>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const paths={
+mark:'M6 4Q6 3 7 3H17Q18 3 18 4V21L12 17L6 21Z',
+side:'M3 5H21V19H3ZM9 5V19',search:'M17 10a7 7 0 1 1-14 0a7 7 0 1 1 14 0M15 15L21 21',
+plus:'M12 4V20M4 12H20',x:'M6 6L18 18M18 6L6 18',
+all:'M4 4H10V20H4ZM14 4L18 3L22 19L18 20Z',
+star:'M12 2L15 8.5L22 9.5L17 14.5L18.3 21.5L12 18L5.7 21.5L7 14.5L2 9.5L9 8.5Z',
+unread:'M3 6H21V19H3ZM3 6L12 13L21 6',archive:'M3 4H21V8H3ZM5 8V20H19V8M10 12H14',
+folder:'M3 6Q3 5 4 5H10L12 8H20Q21 8 21 9V18Q21 19 20 19H4Q3 19 3 18Z',
+trash:'M4 6H20M9 6V3H15V6M6 6L7 21H17L18 6M10 10V17M14 10V17',
+rows:'M4 6H5M9 6H20M4 12H5M9 12H20M4 18H5M9 18H20',cards:'M4 4H10V10H4ZM14 4H20V10H14ZM4 14H10V20H4ZM14 14H20V20H14Z',
+code:'M8 6L2 12L8 18M16 6L22 12L16 18M14 4L10 20',disk:'M3 14L6 5H18L21 14V19H3ZM3 14H21M16 16.5H17',
+lock:'M5 10H19V21H5ZM8 10V7A4 4 0 0 1 16 7V10M12 14V17',
+book:'M12 6Q7 3 2 5V19Q7 17 12 20Q17 17 22 19V5Q17 3 12 6V20',
+data:'M4 6A8 3 0 1 0 20 6A8 3 0 1 0 4 6V18A8 3 0 0 0 20 18V6M4 12A8 3 0 0 0 20 12',
+pen:'M4 16L16 4L20 8L8 20L3 21ZM13 7L17 11',globe:'M21 12A9 9 0 1 1 3 12A9 9 0 0 1 21 12M3 12H21M12 3C6 7 6 17 12 21C18 17 18 7 12 3',
+branch:'M7 9V15M9 18C17 18 17 15 17 9M10 6A3 3 0 1 0 4 6A3 3 0 1 0 10 6M20 6A3 3 0 1 0 14 6A3 3 0 1 0 20 6M10 18A3 3 0 1 0 4 18A3 3 0 1 0 10 18'};
+const icon=k=>'<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+paths[k]+'"/></svg>';
+document.querySelectorAll('[data-i]').forEach(e=>{e.innerHTML=icon(e.dataset.i);e.style.display=e.matches('span,i')?'inline-flex':''});
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const palettes=[['#b74813','#ffeadc'],['#105bc1','#e0edff'],['#05785e','#daf5eb'],['#7844b9','#f0e6fe'],['#be304c','#ffe4eb'],['#245c76','#dff3fa']];
+const collections=['Development','Security','Design','Reference','Unsorted'];
+const samples=[
+['The Rust Programming Language','https://doc.rust-lang.org/book/',0,'rust,books',1,'code',0,'Revisit ownership and borrowing before the storage prototype.'],
+['Human Interface Guidelines','https://developer.apple.com/design/human-interface-guidelines/',2,'design,reference',1,'pen',1,'Compare sidebar and compact navigation.'],
+['SQLite Online Backup API','https://sqlite.org/backup.html',0,'sqlite,reference',0,'data',2,'How can we keep the last usable snapshot?'],
+['KDBX File Format Specification','https://keepass.info/help/kb/kdbx.html',1,'security,reference',1,'lock',3,'Review attachment handling.'],
+['Python Documentation','https://docs.python.org/3/',0,'python,reference',0,'book',1,''],
+['Web Content Accessibility Guidelines','https://www.w3.org/TR/WCAG22/',2,'design,accessibility',0,'globe',5,'Use this for keyboard review.'],
+['Pro Git','https://git-scm.com/book/en/v2',4,'books,git',0,'branch',0,''],
+['Argon2 for Password Hashing','https://www.rfc-editor.org/rfc/rfc9106.html',1,'security',0,'lock',4,''],
+['The Debian Administrator’s Handbook','https://debian-handbook.info/',3,'linux,books',0,'book',3,''],
+['SQLite Write-Ahead Logging','https://sqlite.org/wal.html',0,'sqlite',0,'data',2,'']
+];
+const data=samples.map(([title,url,c,t,f,sym,col,notes],i)=>({id:'demo-'+i,title,url,collection:collections[c],tags:t.split(','),favorite:!!f,status:i===9?'archived':i%3?'unread':'read',created:'2026-12-'+String(12-i).padStart(2,'0'),sym,col,notes,deleted:false}));
+let filter='all',editing=null,timeout,serial=0,lastFocus;
+const host=b=>new URL(b.url).hostname;
+const views=[['all','All Bookmarks','all'],['favorites','Favorites','star'],['unread','Unread','unread'],['archive','Archive','archive'],['trash','Trash','trash']];
+const tags=()=>[...new Set(data.filter(b=>!b.deleted&&b.status!=='archived').flatMap(b=>b.tags))].sort();
+function match(b,k){
+ if(k==='trash')return b.deleted;
+ if(b.deleted)return false;
+ if(k==='archive')return b.status==='archived';
+ if(b.status==='archived')return false;
+ if(k==='all')return true;
+ if(k==='favorites')return b.favorite;
+ if(k==='unread')return b.status==='unread';
+ return k==='c:'+b.collection||b.tags.some(t=>'t:'+t===k);
+}
+function menuItem(k,label,sym,color){
+ const n=data.filter(b=>match(b,k)).length;
+ return '<button data-k="'+esc(k)+'" '+(filter===k?'class="chosen" aria-current="page"':'')+'>'+(sym?icon(sym):'<span class="dot" style="background:'+color+'"></span>')+'<span style="overflow-wrap:anywhere">'+esc(label)+'</span><small>'+n+'</small></button>';
+}
+function draw(){
+ if(filter.startsWith('t:')&&!tags().includes(filter.slice(2)))filter='all';
+ const offset=$('nav').scrollTop;
+ const h=views.find(v=>v[0]===filter);
+ $('heading').textContent=h?h[1]:filter.slice(2);
+ $('nav').innerHTML=views.map(v=>menuItem(...v)).join('')+'<h2>Collections</h2>'+collections.map(c=>menuItem('c:'+c,c,'folder')).join('')+'<h2>Tags</h2>'+tags().map((t,i)=>menuItem('t:'+t,t,'',['#5695ec','#22a585','#d37a32','#a576d5','#da617a'][i%5])).join('');
+ $('nav').scrollTop=offset;
+ const query=$('q').value.trim().toLowerCase().split(/\s+/);
+ const found=data.filter(b=>match(b,filter)&&query.every(term=>[b.title,b.url,b.collection,b.notes,...b.tags].join(' ').toLowerCase().includes(term)));
+ found.sort((a,b)=>$('order').value==='title'?a.title.localeCompare(b.title):$('order').value==='host'?host(a).localeCompare(host(b)):b.created.localeCompare(a.created));
+ $('summary').textContent=found.length+(found.length===1?' bookmark':' bookmarks')+(innerWidth<=760?' · Sample library':'');
+ $('empty').hidden=!!found.length;
+ $('list').innerHTML=found.map(b=>{
+ const [paint,tint]=palettes[b.col];
+ return '<div class="row"><button class="book" data-id="'+b.id+'" aria-label="'+esc((b.deleted?'Restore ':'Details for ')+b.title+(b.status==='unread'?', unread':''))+'"><span class="tile" style="--paint:'+paint+';--tint:'+tint+'">'+icon(b.sym)+'</span><span class="words"><span class="title">'+(b.status==='unread'?'<span class="badge" aria-label="Unread"></span>':'')+esc(b.title)+'</span><span class="meta">'+esc(host(b))+'</span></span><span class="folder">'+esc(b.collection)+'</span><span class="date">'+new Date(b.created+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric'})+'</span></button>'+
+ (b.deleted?'<button class="link" data-restore="'+b.id+'">Restore</button>':'<button class="star" data-star="'+b.id+'" aria-label="Favorite '+esc(b.title)+'" aria-pressed="'+b.favorite+'">'+icon('star')+'</button>')+'</div>';
+ }).join('');
+}
+function showSide(on){
+ $('app').classList.toggle('reveal',on);$('menu').setAttribute('aria-expanded',String(on));$('main').inert=on;
+ if(on)$('closeSide').focus();else if(innerWidth<=760)$('menu').focus();
+}
+function view(k){filter=k;$('q').value='';showSide(false);draw();window.scrollTo(0,0);if(innerWidth>760)$('nav').querySelector('.chosen')?.focus({preventScroll:true})}
+$('menu').onclick=()=>showSide(true);$('closeSide').onclick=$('shade').onclick=()=>showSide(false);
+$('nav').onclick=e=>{let b=e.target.closest('[data-k]');if(b)view(b.dataset.k)};
+$('q').oninput=draw;$('order').onchange=draw;$('reset').onclick=()=>view('all');
+for(let id of ['rows','cards'])$(id).onclick=()=>{$('list').classList.toggle('grid',id==='cards');for(let n of ['rows','cards'])$(n).setAttribute('aria-pressed',String(id===n))};
+function toast(msg,undo){
+ clearTimeout(timeout);$('toast').hidden=false;$('toast').textContent=msg;
+ if(undo){const b=document.createElement('button');b.textContent='Undo';b.onclick=()=>{undo();$('toast').hidden=true};$('toast').append(b)}
+ timeout=setTimeout(()=>$('toast').hidden=true,6500);
+}
+function restore(b){b.deleted=false;draw();toast('Restored to '+(b.status==='archived'?'Archive':b.collection))}
+$('list').onclick=e=>{
+ const el=e.target.closest('button');if(!el)return;const d=el.dataset;
+ const b=data.find(x=>x.id===(d.id||d.star||d.restore));if(!b)return;
+ if(b.deleted){restore(b);return}
+ if(d.star){b.favorite=!b.favorite;draw();($('list').querySelector('[data-star="'+b.id+'"]')||$('q')).focus({preventScroll:true});return}
+ edit(b);
+};
+function edit(b){
+ lastFocus=document.activeElement;editing=b||null;
+ $('editorTitle').textContent=b?'Bookmark details':'New bookmark';
+ $('group').innerHTML=collections.map(c=>'<option>'+c+'</option>').join('');
+ $('group').value=b?.collection||(filter.startsWith('c:')?filter.slice(2):'Unsorted');
+ $('website').value=b?.url||'';$('name').value=b?.title||'';$('reading').value=b?.status||'unread';
+ $('tags').value=b?b.tags.join(', '):filter.startsWith('t:')?filter.slice(2):'';
+ $('notes').value=b?.notes||'';$('trash').hidden=!b;validate();$('editor').showModal();$(b?'name':'website').focus();
+}
+function validate(){
+ let s=$('website').value.trim(), valid=false;
+ try{let u=new URL(s);valid=/^https?:\/\//i.test(s)&&!!u.hostname&&!u.username&&!u.password&&!/[\s\u0000-\u001f\u007f]/.test(s)}catch{}
+ $('website').setCustomValidity(s&&!valid?'Use an HTTP or HTTPS address without an embedded login.':'');
+ const dup=valid&&data.some(b=>b!==editing&&!b.deleted&&b.url===s);
+ $('warning').hidden=!dup;$('warning').textContent=dup?'This URL is already saved. Saving keeps both bookmarks.':'';
+ $('submit').textContent=dup?(editing?'Save changes':'Keep both'):'Save';
+ $('open').hidden=!valid;if(valid)$('open').href=s;else $('open').removeAttribute('href');return valid;
+}
+$('website').oninput=validate;$('add').onclick=()=>edit();
+$('cancel').onclick=$('cancelX').onclick=()=>$('editor').close();
+$('editor').onclose=()=>{if(lastFocus?.isConnected)lastFocus.focus();else ($('list').querySelector('[data-id="'+(editing?.id||'')+'"]')||$('add')).focus({preventScroll:true})};
+$('trash').onclick=()=>{const b=editing;b.deleted=true;$('editor').close();draw();toast('Moved to Trash',()=>restore(b))};
+$('form').onsubmit=e=>{
+ e.preventDefault();if(!validate())return;
+ const url=$('website').value.trim(), b=editing||{id:'new-'+(++serial),favorite:filter==='favorites',created:new Date().toISOString().slice(0,10),sym:'mark',col:1,deleted:false};
+ Object.assign(b,{url,title:$('name').value.trim()||new URL(url).hostname,collection:$('group').value,tags:[...new Set($('tags').value.split(',').map(x=>x.trim()).filter(Boolean))],notes:$('notes').value,status:$('reading').value});
+ if(!editing)data.unshift(b);$('editor').close();if(!match(b,filter))filter=b.status==='archived'?'archive':'all';$('q').value='';draw();toast('Saved in the sample library');
+};
+$('export').onclick=()=>{
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({format:'openmarks-ui-sample',version:1,bookmarks:data.map(({sym,col,...v})=>v)},null,2)],{type:'application/json'}));
+ a.download='OpenMarks-sample.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1500);showSide(false);
+};
+document.addEventListener('keydown',e=>{
+ if($('editor').open)return;
+ if(e.key==='Escape'){if($('app').classList.contains('reveal'))showSide(false);else if($('q').value){$('q').value='';draw()}}
+ if(e.metaKey||e.ctrlKey){let k=e.key.toLowerCase();if(k==='f'||k==='n'){e.preventDefault();showSide(false);k==='f'?$('q').focus():edit()}}
+});
+$('hint').textContent=/Mac/i.test(navigator.platform)?'⌘ F':'Ctrl F';
+window.matchMedia('(max-width:760px)').addEventListener('change',()=>{showSide(false);draw()});draw();
+</script>
+</body></html>
